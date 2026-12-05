@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets: keys live in .env (see .env.example) or Streamlit secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*service-account*.json
+
+# Data that stays local: raw provider output, the real listings snapshot, user data, caches and logs
+data/raw/
+data/snapshot.json
+data/sample_snapshot.json
+data/owner_listings.json
+data/alerts.json
+data/commute_cache.json
+data/guard_log.jsonl
+data/voice_samples/
+agents/**/.adk/
+
+# Assistant tooling, not part of the project
+.claude/
+CLAUDE.md
+graphify-out/

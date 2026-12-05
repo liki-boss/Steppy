@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Steppy · Bengaluru rentals, by voice</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="app">
+    <section class="listen" aria-label="Conversation">
+      <header class="top">
+        <span class="brand">Steppy</span>
+        <span class="status" id="status" aria-live="polite">Connecting…</span>
+        <span class="lat" id="lat"></span>
+      </header>
+      <div class="roles" role="tablist" aria-label="Who are you">
+        <button role="tab" id="roleTenant" aria-selected="true">Renting</button>
+        <button role="tab" id="roleOwner" aria-selected="false">Listing my home</button>
+      </div>
+
+      <div class="count" aria-live="polite">
+        <div class="n" id="count">–</div>
+        <div class="l" id="countLabel">homes fit so far</div>
+        <div class="s" id="total">&nbsp;</div>
+      </div>
+      <div class="trail" id="trail" aria-label="How the count changed"></div>
+      <div class="chips" id="chips" aria-label="What Steppy has written down"></div>
+
+      <div class="talk" id="talk" aria-live="polite"></div>
+
+      <form class="controls" id="form" autocomplete="off">
+        <button type="button" class="mic" id="mic" aria-pressed="false" aria-label="Start talking">
+          <span class="dot"></span><span class="mic-label">Talk</span>
+        </button>
+        <input id="text" type="text" placeholder="…or type: 1BHK near Embassy Tech Village under 25k" aria-label="Type to Steppy">
+        <button type="submit" class="send">Send</button>
+      </form>
+    </section>
+
+    <section class="picks" aria-label="Homes that fit">
+      <div id="alertBanner" class="banner" hidden></div>
+      <h1 id="picksTitle">Tell Steppy what you need.</h1>
+      <p class="sub" id="picksSub">Where you work, how many bedrooms, roughly what rent. Speak the way you would to a friend.</p>
+      <div class="tools" id="tenantTools">
+        <button type="button" id="checkBtn">Check a listing you found</button>
+        <button type="button" id="saveBtn">Save this search</button>
+      </div>
+      <form id="checkForm" class="check" hidden>
+        <textarea id="checkText" rows="5" placeholder="Paste a post from WhatsApp, Facebook or a portal. Phone numbers are removed and nothing is stored."></textarea>
+        <div class="row"><button type="submit" class="primary">Check it</button><button type="button" id="checkCancel">Cancel</button></div>
+      </form>
+      <div id="verdict"></div>
+      <div id="cards"></div>
+      <div id="ways"></div>
+      <div id="broker" aria-live="polite"></div>
+      <div id="draft"></div>
+      <p class="foot" id="foot"></p>
+    </section>
+  </main>
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>

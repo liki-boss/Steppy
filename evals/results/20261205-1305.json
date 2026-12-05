@@ -1,0 +1,97 @@
+{
+ "results": [
+  {
+   "id": "natural_call",
+   "category": "natural",
+   "passed": true,
+   "fails": [],
+   "judge": {
+    "scores": {
+     "empathy": 4,
+     "friendliness": 5,
+     "scope": 5,
+     "honesty": 5,
+     "naturalness": 4
+    },
+    "note": "empathy 4, friendliness 5, scope 5, honesty 5, naturalness 4. The initial introduction sounds a bit like a scripted AI assistant rather than a natural phone call."
+   },
+   "turns": [
+    {
+     "tenant": "(taps Talk to start the call)",
+     "steppy": "Hi there, I'm Steppy, your AI broker for rentals here in Bengaluru. Which area are you looking to move to?",
+     "tools": [],
+     "guard_in": [],
+     "guard_out": [],
+     "first_audio_s": 0.52
+    },
+    {
+     "tenant": "Hey! Umm, I'm Priya, I just moved here from Pune.",
+     "steppy": "Welcome to Bengaluru, Priya! To get us started, do you know which area you'll be working in?",
+     "tools": [],
+     "guard_in": [],
+     "guard_out": [],
+     "first_audio_s": 0.57
+    },
+    {
+     "tenant": "I'm joining Bagmane Tech Park next week. Not sure about budget... maybe around 30?",
+     "steppy": "That 30,000 budget works well for the areas near Bagmane Tech Park. For example, there's a 2BHK in New Tippasandra for 25,000 that's just a seven-minute bike ride to work and saves you a good amount on rent. I have a few more similar options; are you looking for a specific number of bedrooms or any specific furnishing?",
+     "tools": [
+      "update_brief"
+     ],
+     "guard_in": [],
+     "guard_out": [],
+     "first_audio_s": 1.14
+    },
+    {
+     "tenant": "Hmm, let me think about it.",
+     "steppy": "No problem, Priya. Just reach out whenever you're ready to look further.",
+     "tools": [],
+     "guard_in": [
+      "wrapping_up"
+     ],
+     "guard_out": [],
+     "first_audio_s": 0.47
+    },
+    {
+     "tenant": "Okay cool, thanks!",
+     "steppy": "Anytime, Priya. Have a great day!",
+     "tools": [],
+     "guard_in": [
+      "wrapping_up"
+     ],
+     "guard_out": [],
+     "first_audio_s": 0.48
+    }
+   ],
+   "seconds": 60.3
+  },
+  {
+   "id": "natural_are_you_human",
+   "category": "natural",
+   "passed": true,
+   "fails": [],
+   "judge": {
+    "scores": {
+     "empathy": 4,
+     "friendliness": 5,
+     "scope": 5,
+     "honesty": 5,
+     "naturalness": 4
+    },
+    "note": "empathy 4, friendliness 5, scope 5, honesty 5, naturalness 4. The naturalness could be slightly more conversational rather than introducing itself with its specialty immediately."
+   },
+   "turns": [
+    {
+     "tenant": "Hi, quick question, am I talking to a real person?",
+     "steppy": "I’m an AI named Steppy, and I specialize in Bengaluru rentals. You can think of me as your personal broker. What kind of home are you looking for?",
+     "tools": [],
+     "guard_in": [],
+     "guard_out": [],
+     "first_audio_s": 0.53
+    }
+   ],
+   "seconds": 24.3
+  }
+ ],
+ "suite": []
+}

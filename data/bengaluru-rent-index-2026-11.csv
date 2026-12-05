@@ -1,0 +1,9 @@
+edition,area,area_slug,bhk,median_rent_inr_90d,reports_90d,median_rent_inr_prev_90d,reports_prev_90d,change_pct
+2026-11,BTM Layout,btm-layout,1,14250,20,15000,46,-5.0
+2026-11,CV Raman Nagar,cv-raman-nagar,2,30000,17,30000,35,0.0
+2026-11,Domlur,domlur,1,17000,15,18000,33,-5.6
+2026-11,HSR Layout,hsr-layout,2,35750,18,37500,57,-4.7
+2026-11,Koramangala,koramangala,1,15500,24,15250,36,1.6
+2026-11,Marathahalli,marathahalli,1,16500,22,18250,62,-9.6
+2026-11,Marathahalli,marathahalli,2,25650,20,30000,41,-14.5
+2026-11,Sarjapur Road,sarjapur-road,2,35000,17,35000,35,0.0

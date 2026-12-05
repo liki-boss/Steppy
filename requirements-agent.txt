@@ -1,0 +1,3 @@
+# Only for the Gemini Enterprise / ADK agent in steppy_agent/ and agents/
+-r requirements.txt
+google-adk>=2.16
