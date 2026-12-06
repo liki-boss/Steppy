@@ -350,3 +350,37 @@ def load_snapshot(path: Path) -> tuple[list[Listing], dict]:
     listings = [Listing.from_dict(d) for d in data["listings"]]
     meta = {k: v for k, v in data.items() if k != "listings"}
     return listings, meta
+
+
+MAX_SNAPSHOT_BYTES = 60_000_000
+
+
+def download_snapshot(url: str, dest: Path, token: Optional[str] = None, timeout: float = 30) -> bool:
+    """Fetch a snapshot kept somewhere private (e.g. a private GitHub repo) and save it to `dest`.
+
+    For api.github.com URLs the token is sent as a bearer token and the file is asked for raw.
+    The file is checked (valid JSON with listings, size cap) before it replaces `dest`, so a bad
+    download leaves the current snapshot, or the sample data, in place. Returns True on success."""
+    import httpx
+    headers = {"User-Agent": "steppy"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    if "api.github.com" in url:
+        headers["Accept"] = "application/vnd.github.raw+json"
+    try:
+        with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+            r = client.get(url, headers=headers)
+        if r.status_code != 200 or len(r.content) > MAX_SNAPSHOT_BYTES:
+            return False
+        data = json.loads(r.content)
+        if not isinstance(data, dict) or not isinstance(data.get("listings"), list) or not data["listings"]:
+            return False
+        [Listing.from_dict(d) for d in data["listings"][:5]]   # the shape we expect
+    except Exception:
+        return False
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(".download")
+    tmp.write_bytes(r.content)
+    tmp.replace(dest)
+    return True

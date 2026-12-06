@@ -38,7 +38,7 @@ load_dotenv(ROOT / ".env")
 
 from steppy import rent_index  # noqa: E402
 from steppy.commute import Commutes  # noqa: E402
-from steppy.listings import load_snapshot  # noqa: E402
+from steppy.listings import download_snapshot, load_snapshot  # noqa: E402
 from steppy.live import SessionStore, use_vertex  # noqa: E402
 from steppy.search import Market  # noqa: E402
 from steppy.server import snapshot_path  # noqa: E402
@@ -70,8 +70,15 @@ st.markdown("""<style>
 
 # ---------- shared, loaded once per server ----------
 
-@st.cache_resource
+@st.cache_resource(ttl=6 * 3600)
 def market() -> Market:
+    # On Streamlit Cloud the real listings live in a private store (they aren't in the public repo):
+    # STEPPY_SNAPSHOT_URL (+ STEPPY_SNAPSHOT_TOKEN) in secrets. Re-fetched every 6 hours; if the
+    # fetch fails, the last good copy, or the sample homes, stay in use.
+    if os.getenv("STEPPY_SNAPSHOT_URL"):
+        ok = download_snapshot(os.environ["STEPPY_SNAPSHOT_URL"], ROOT / "data" / "snapshot.json",
+                               os.getenv("STEPPY_SNAPSHOT_TOKEN"))
+        print(f"steppy: listings download {'ok' if ok else 'FAILED, using the copy on disk or sample homes'}")
     path = snapshot_path()
     listings, meta = load_snapshot(path)
     m = Market(listings, paid_index=rent_index.load(ROOT / "data"))
