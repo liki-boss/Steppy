@@ -299,3 +299,105 @@ def _dedupe(xs: list[str]) -> list[str]:
     if any(x.startswith(("floor ", "ground floor")) and " of " in x for x in out):
         out = [x for x in out if not x.endswith("floors in the building")]
     return out
+
+
+# ---------- the home card: what the listing says, grouped, and what it doesn't ----------
+
+# Amenity names vary by portal ("Power Back Up", "Gymnasium"); these fold them into one label.
+_AMENITY_KEY = {
+    "powerbackup": "power backup", "powerbackupavailable": "power backup", "gymnasium": "gym", "gym": "gym",
+    "swimmingpool": "swimming pool", "pool": "swimming pool", "clubhouse": "clubhouse", "cctv": "CCTV",
+    "cctvsurveillance": "CCTV", "fengshuivaastucompliant": "Vaastu compliant", "vaastucompliant": "Vaastu compliant",
+    "pipedgas": "piped gas", "gaspipeline": "piped gas", "lift": "lift", "lifts": "lift", "security": "security",
+    "park": "garden or park", "gardenorpark": "garden or park", "petfriendly": "pets allowed",
+    "gatedsociety": "gated society", "gatedcommunity": "gated society",
+}
+# Amenities that belong to a row of their own on the card rather than the amenity list
+_ROW_AMENITY = {"reservedparking": "parking", "coveredparking": "parking", "visitorparking": None,
+                "24x7water": "water", "watersupply24x7": "water",
+                "powerbackup": "power", "powerbackupavailable": "power"}
+_RULES = ("pets_ok", "no_pets", "family_only", "bachelors_ok", "veg_only", "nonveg_ok", "no_brokerage", "negotiable")
+_ROWS = {"water": ("water_24x7", "cauvery_water", "borewell"), "power": ("power_backup",),
+         "parking": ("car_parking", "bike_parking")}
+
+
+def _move_in(v: Any) -> str:
+    """'2026-11-09' -> 'move in from 9 Nov'; 'Immediately' -> 'move in now'; "Dec '26" -> 'move in from Dec 2026'."""
+    t = str(v).strip()
+    if t.lower().startswith("immediate"):
+        return "move in now"
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", t)
+    if m:
+        months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+        return f"move in from {int(m.group(3))} {months[int(m.group(2)) - 1]}"
+    m = re.fullmatch(r"([A-Za-z]{3})\s*'(\d{2})", t)
+    return f"move in from {m.group(1)} 20{m.group(2)}" if m else f"move in from {t}"
+
+
+def _akey(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def card_facts(listing) -> dict[str, Any]:
+    """What a home card shows beyond rent: the listing's own facts, grouped, plus the everyday
+    things it doesn't mention (so the tenant knows to ask). Only what the listing states."""
+    det, men = listing.details or {}, set(listing.mentions or [])
+    key = []
+    if listing.sqft:
+        key.append(f"{listing.sqft:,} sq ft")
+    if listing.deposit:
+        key.append(f"deposit ₹{listing.deposit:,}")
+    for k in ("floor", "bathrooms", "available_from", "building_age"):
+        if det.get(k) is not None:
+            v = det[k]
+            key.append(f"{v} bathroom{'s' if v != 1 else ''}" if k == "bathrooms"
+                       else _move_in(v) if k == "available_from"
+                       else f"building {str(v).lower()} old" if k == "building_age" and "year" in str(v).lower()
+                       else "new building" if k == "building_age"
+                       else _detail_phrase(k, v, det))
+
+    rows: dict[str, list[str]] = {"water": [], "power": [], "maintenance": [], "parking": []}
+    if det.get("water_supply"):
+        rows["water"].append(f"water {str(det['water_supply']).lower()}")
+    if det.get("power_supply"):
+        rows["power"].append(str(det["power_supply"]).lower().replace("no/rare powercut", "no or rare power cuts"))
+    if det.get("maintenance"):
+        rows["maintenance"].append(f"{det['maintenance']}")
+    if det.get("parking"):
+        rows["parking"].append(f"{str(det['parking']).lower()} parking")
+    for row, keys in _ROWS.items():
+        for k in keys:
+            if k in men and not (row == "parking" and det.get("parking")):
+                rows[row].append(mention_label(k))
+
+    amenities, seen = [], set()
+    for name in [mention_label(k) for k in listing.mentions or [] if k not in _RULES and
+                 not any(k in ks for ks in _ROWS.values())] + list(listing.amenities or []):
+        k = _akey(name)
+        if k in _ROW_AMENITY:
+            if _ROW_AMENITY[k] and not rows[_ROW_AMENITY[k]]:
+                rows[_ROW_AMENITY[k]].append(name.lower())
+            continue
+        label = _AMENITY_KEY.get(k, name)
+        lk = _akey(label)
+        if lk in seen or label == "pets allowed":
+            continue
+        seen.add(lk)
+        amenities.append(label[:1].upper() + label[1:])
+
+    rules = [mention_label(k) for k in _RULES if k in men]
+    if listing.pets is True and "pets allowed" not in rules:
+        rules.insert(0, "pets allowed")
+    elif listing.pets is False and "no pets" not in rules:
+        rules.insert(0, "no pets")
+    if listing.listed_by:
+        rules.append(f"listed by the {listing.listed_by}")
+
+    missing = [label for row, label in (("water", "water supply"), ("maintenance", "maintenance"),
+                                        ("parking", "parking"), ("power", "power backup")) if not rows[row]]
+    if not listing.deposit:
+        missing.append("deposit")
+    if listing.pets is None and not ({"pets_ok", "no_pets"} & men):
+        missing.append("pets")
+    return {"key": key, "rows": {k: _dedupe(v) for k, v in rows.items() if v},
+            "amenities": amenities, "rules": rules, "missing": missing}

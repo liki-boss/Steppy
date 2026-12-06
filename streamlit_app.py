@@ -62,6 +62,8 @@ st.markdown("""<style>
   .why-good {color: #1d7a46;} .why-meh {color: #8a6d1d;}
   .rent {font-weight: 700; color: #E8492F; float: right;}
   .kicker {text-transform: uppercase; letter-spacing: .06em; font-size: .72rem; color: #888;}
+  .facts {font-size: .86rem; line-height: 1.5; margin: .2rem 0 .5rem;}
+  .muted {color: #888;}
   .say {font-family: Georgia, serif; font-style: italic; border-left: 3px solid #E8492F; padding-left: .7rem;}
 </style>""", unsafe_allow_html=True)
 
@@ -119,6 +121,13 @@ def take(turn) -> None:
             ss.mode = ev["mode"]
 
 
+def ask(sends: list, label: str | None) -> None:
+    """Queue a turn and redraw. The conversation column plays it after the messages already there,
+    so what you said and Steppy's reply appear in order, wherever the button was."""
+    ss.pending = (sends, label)
+    st.rerun()
+
+
 def run(sends: list, label: str | None) -> None:
     """Play one turn, showing Steppy's words as they're spoken."""
     if label:
@@ -156,6 +165,32 @@ def run(sends: list, label: str | None) -> None:
     st.rerun()
 
 
+def listing_says(f: dict) -> None:
+    """The listing's own facts on a home card, and the everyday things it doesn't mention."""
+    e = html.escape
+    out = []
+    if f.get("key"):
+        out.append(f'<div>{e(" · ".join(f["key"]))}</div>')
+    rows = f.get("rows", {})
+    for k, icon, name in (("water", "🚰", "Water"), ("power", "🔌", "Power"), ("maintenance", "🧾", "Maintenance"),
+                          ("parking", "🚗", "Parking")):
+        if rows.get(k):
+            out.append(f'<div>{icon} <b>{name}:</b> {e(", ".join(rows[k]))}</div>')
+    if f.get("rules"):
+        out.append(f'<div>🏷️ {e(", ".join(f["rules"]))}</div>')
+    am = f.get("amenities", [])
+    if am:
+        more = f" +{len(am) - 6} more" if len(am) > 6 else ""
+        out.append(f'<div>🏢 <b>Amenities:</b> {e(", ".join(am[:6]))}<span class="muted">{e(more)}</span></div>')
+    if f.get("missing"):
+        out.append(f'<div class="muted">Not on the listing: {e(", ".join(f["missing"]))}. Ask the owner.</div>')
+    if out:
+        st.markdown(f'<div class="facts">{"".join(out)}</div>', unsafe_allow_html=True)
+    if len(am) > 6:
+        with st.expander(f"All {len(am)} amenities"):
+            st.write(", ".join(am))
+
+
 # ---------- sidebar: what Steppy has written down ----------
 
 m = market()
@@ -171,7 +206,7 @@ with st.sidebar:
         for c in s["chips"]:
             label = c["label"] + (" (nice to have)" if c.get("kind") == "nice" else "")
             if st.button(f"✕ {label}", key=f"chip-{c['field']}-{c['label']}"):
-                run([{"type": "remove", "field": c["field"]}], None)
+                ask([{"type": "remove", "field": c["field"]}], None)
     else:
         st.metric("Bengaluru rentals", f"{len(m.listings):,}")
         st.caption("Tell Steppy where you work, how many bedrooms and roughly what rent.")
@@ -218,20 +253,22 @@ with homes:
                     except ValueError:
                         pass
                 st.caption(src + (f" · {FURNISHING.get(h['furnishing'], h['furnishing'])}" if h.get("furnishing") else ""))
-                a, b, c = st.columns(3)
-                if a.button("What to ask the owner", key=f"q{i}-{h['id']}"):
-                    with talk:
-                        run([{"type": "card_action", "action": "questions", "rank": i}], f"What should I ask the owner of home {i}?")
-                if b.button("Room on the rent?", key=f"n{i}-{h['id']}"):
-                    with talk:
-                        run([{"type": "card_action", "action": "negotiate", "rank": i}], f"Is there room on the rent for home {i}?")
+                listing_says(h.get("listing_says") or {})
+                portal = PORTALS.get(h.get("source", ""), "the portal")
                 if h.get("source_url"):
-                    c.link_button("Open listing", h["source_url"])
+                    st.link_button(f"Contact the owner on {portal} ↗", h["source_url"], type="primary", width="stretch",
+                                   help="Opens the original listing, where the portal shows the owner's or agent's number.")
+                elif h.get("source") == "sample":
+                    st.caption("Sample home: there's no real listing to contact.")
+                a, b = st.columns(2)
+                if a.button("Questions to ask", key=f"q{i}-{h['id']}", width="stretch"):
+                    ask([{"type": "card_action", "action": "questions", "rank": i}], f"What should I ask the owner of home {i}?")
+                if b.button("Room on the rent?", key=f"n{i}-{h['id']}", width="stretch"):
+                    ask([{"type": "card_action", "action": "negotiate", "rank": i}], f"Is there room on the rent for home {i}?")
         for w in p.get("ways_out", []):
             homes_n = f"{w['count']} home{'s' if w['count'] != 1 else ''}"
             if st.button(f"{w['label'][:1].upper()}{w['label'][1:]}  ·  {homes_n}", key=f"w-{w['label']}"):
-                with talk:
-                    run([{"type": "apply", "change": w["change"], "label": w["label"]}], w["label"][:1].upper() + w["label"][1:])
+                ask([{"type": "apply", "change": w["change"], "label": w["label"]}], w["label"][:1].upper() + w["label"][1:])
     else:
         st.subheader("Tell Steppy what you need.")
         st.caption("Where you work, how many bedrooms, roughly what rent. Say it the way you would to a friend.")
@@ -274,8 +311,7 @@ with homes:
         post = st.text_area("Paste the post", height=120, max_chars=6000,
                             placeholder="2BHK in HSR Layout, 32k, semi-furnished, owner abroad, pay token on GPay to block…")
         if st.button("Check it", disabled=not post.strip()):
-            with talk:
-                run([{"type": "check", "text": post}], "(pasted a listing to check)")
+            ask([{"type": "check", "text": post}], "(pasted a listing to check)")
 
 with talk:
     if not ss.messages:
@@ -283,7 +319,7 @@ with talk:
             st.markdown("Hi! I'm **Steppy**, an AI broker for Bengaluru rentals. Tell me where you'll be working, "
                         "how many bedrooms you need and roughly what rent, by typing or with the mic.")
         if voice_available() and st.button("📞 Start the call", type="primary"):
-            run([{"type": "hello"}], None)
+            ask([{"type": "hello"}], None)
     for i, msg in enumerate(ss.messages):
         with st.chat_message(msg["role"], avatar="🏠" if msg["role"] == "assistant" else None):
             if msg["role"] == "user":
@@ -295,6 +331,10 @@ with talk:
                 st.audio(msg["audio"], format="audio/wav", autoplay=last and ss.play_last)
     ss.play_last = False
 
+    if ss.get("pending"):                 # a turn asked for by a button, the mic or the chat box
+        sends, label = ss.pop("pending")
+        run(sends, label)
+
     if voice_available():
         rec = st.audio_input("Or say it", key=f"mic-{ss.mic_key}")
         if rec is not None:
@@ -302,9 +342,8 @@ with talk:
             digest = hashlib.sha1(data).hexdigest()
             if digest != ss.last_mic:
                 ss.last_mic, ss.mic_key = digest, ss.mic_key + 1
-                run([wav_to_pcm16k(data)], "🎙️ …")
+                ask([wav_to_pcm16k(data)], "🎙️ …")
 
 typed = st.chat_input("Type to Steppy: 1BHK near Embassy Tech Village under 25k")
 if typed:
-    with talk:
-        run([{"type": "text", "text": typed[:1500]}], typed[:1500])
+    ask([{"type": "text", "text": typed[:1500]}], typed[:1500])

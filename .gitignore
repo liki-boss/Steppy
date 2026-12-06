@@ -14,6 +14,7 @@ __pycache__/
 # Data that stays local: raw provider output, the real listings snapshot, user data, caches and logs
 data/raw/
 data/snapshot.json
+data/snapshot-*.json
 data/sample_snapshot.json
 data/owner_listings.json
 data/alerts.json

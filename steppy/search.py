@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Iterable, Optional
 
+from .facts import card_facts
 from .listings import area_medians
 from .model import Brief, Listing
 from .negotiate import deposit_norms
@@ -50,6 +51,7 @@ class Pick:
             "commute_source": getattr(self, "commute_source", "estimate"),
             "contact_on_steppy": l.source == "steppy",
             "reasons": self.reasons, "tradeoffs": self.tradeoffs, "score": round(self.score, 3),
+            "listing_says": card_facts(l),
         }
 
 
